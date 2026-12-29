@@ -45,9 +45,9 @@ figure .zoom{position:relative;overflow:hidden}.zoom img{transition:transform .6
 .mo .pad{overflow-x:clip}
 .mo .rv{opacity:0}
 .mo .rv.rvd{opacity:1;transition:opacity .8s ease-out}
-.mo .lnd .ln{stroke-dasharray:1;animation:ln 1.8s cubic-bezier(.5,0,.2,1) both}
-.mo .lnd .ar{animation:fa 1s .9s both}
-.mo .lnd circle,.mo .lnd .dt{animation:fa .5s 1.4s both}
+.mo #step.pre>*:not(.ax){opacity:0}
+.mo #step.run circle:not(.cl),.mo #step.run .dt{opacity:0}
+#step .dt,#step circle{transition:opacity .4s}
 .mo .ask img.hop{animation:hop .7s cubic-bezier(.3,0,.3,1) 1}
 .mo .ask img.no{animation:sk .5s}
 .mo .ask img{transform-origin:50% 100%}
@@ -56,7 +56,6 @@ figure .zoom{position:relative;overflow:hidden}.zoom img{transition:transform .6
 .mo.paged .cur.pg{animation:pg .2s ease-out}
 @keyframes pg{from{opacity:.3}}
 @keyframes fi{from{opacity:0;transform:translateY(10px)}}
-@keyframes ln{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes fa{from{opacity:0}}
 @keyframes hop{0%,100%{transform:none}35%{transform:translateY(-16px) rotate(-3deg) scale(.98,1.04)}80%{transform:scale(1.05,.94)}}
 @keyframes sk{25%{transform:rotate(-7deg)}50%{transform:rotate(6deg)}75%{transform:rotate(-4deg)}}
@@ -352,7 +351,7 @@ function cost(){const s=+$('c-s').value,r=+$('c-r').value,m=+$('c-m').value,n=s+
 function draw(s=+$('c-s').value,n=s+ +$('c-r').value){const v=$('step'),W=v.clientWidth||600,H=270,L=52,R=14,T=22,B=34,x=a=>L+(a-29500)/(57800-29500)*(W-L-R),y=b=>H-B-(b-5500)/(10600-5500)*(H-T-B);
   let p=`M${x(29500)},${y(5841)}`;STEP.forEach(([a,b],i)=>{if(i)p+=`V${y(b)}H${x(a)}`});
   const dot=(a,c,t,up)=>`<circle cx="${x(a)}" cy="${y(burden(a))}" r="9" fill="${c}" stroke="#fff" stroke-width="2.5"/><text x="${Math.min(W-R-60,Math.max(L+4,x(a)+(up?-14:16)))}" y="${y(burden(a))+(up?-20:28)}" class="dt" text-anchor="${up&&x(a)>L+110?'end':'start'}" style="font-weight:700;fill:#1c2b3d;font-size:15px">${t}</text>`;
-  v.setAttribute('viewBox',`0 0 ${W} ${H}`);v.innerHTML=[6000,8000,10000].map(b=>`<line x1="${L}" x2="${W-R}" y1="${y(b)}" y2="${y(b)}" stroke="#d9e1ec"/><text x="${L-8}" y="${y(b)+5}" text-anchor="end">${f(b)}</text>`).join('')+(W<520?[30000,40000,50000]:[30000,35000,40000,45000,50000,55000]).map(a=>`<text x="${x(a)}" y="${H-8}" text-anchor="middle">${f(a)}</text>`).join('')+`<path d="${p}V${H-B}H${x(29500)}Z" fill="#dbe6f3" class="ar"/><path class="ln" pathLength="1" d="${p}" fill="none" stroke="#1f3a5f" stroke-width="3"/>`+dot(s,'#1f3a5f','加薪前',false)+(n>s?dot(n,'#d97706','加薪後',true):'')}
+  v.setAttribute('viewBox',`0 0 ${W} ${H}`);v.innerHTML=[6000,8000,10000].map(b=>`<line x1="${L}" x2="${W-R}" y1="${y(b)}" y2="${y(b)}" stroke="#d9e1ec" class="ax"/><text class="ax" x="${L-8}" y="${y(b)+5}" text-anchor="end">${f(b)}</text>`).join('')+(W<520?[30000,40000,50000]:[30000,35000,40000,45000,50000,55000]).map(a=>`<text class="ax" x="${x(a)}" y="${H-8}" text-anchor="middle">${f(a)}</text>`).join('')+`<path d="${p}V${H-B}H${x(29500)}Z" fill="#dbe6f3" class="ar"/><path class="ln" pathLength="1" d="${p}" fill="none" stroke="#1f3a5f" stroke-width="3"/>`+dot(s,'#1f3a5f','加薪前',false)+(n>s?dot(n,'#d97706','加薪後',true):'')}
 ['c-s','c-r','c-m'].forEach(i=>$(i).addEventListener('input',cost));cost();const ro=new ResizeObserver(()=>draw());ro.observe($('step'));
 
 /* ---------- 展間 3：SOP 題目 ---------- */
@@ -394,11 +393,22 @@ g.fill();g.restore()}if(P.length)requestAnimationFrame(step);else{run=false;g.cl
 return(el,col,n,k)=>{if(CALM)return;const d=Math.min(2,devicePixelRatio||1);c.width=innerWidth*d;c.height=innerHeight*d;g.setTransform(d,0,0,d,0,0);const b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
 for(let i=0;i<n;i++){const a=Math.random()*6.283,v=1.6+Math.random()*3.6;P.push({x:x+Math.cos(a)*b.width*.3,y:y+Math.sin(a)*b.height*.3,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(k==='star'?.4:2.4),g:k==='star'?.012:.12,l:.7+Math.random()*.7,s:5+Math.random()*7,a:a,w:(Math.random()-.5)*.25,c:col[i%col.length],k})}
 if(!run){run=true;requestAnimationFrame(step)}}})();
+/* 數字跑動和爬階梯：等格子淡入後才開始，每次切到該部分都會重播 */
+const AN=[{el:$('stat'),pre:e=>e.querySelectorAll('[data-n]').forEach(n=>n.textContent='0'),end:e=>e.querySelectorAll('[data-n]').forEach(n=>n.textContent=n.dataset.n),
+step:(e,k)=>{const q=1-(1-k)**3;e.querySelectorAll('[data-n]').forEach(n=>n.textContent=Math.round(n.dataset.n*q))},ms:1600},
+{el:$('step'),pre:e=>{e.classList.remove('run');e.classList.add('pre')},end:e=>{e.classList.remove('pre','run');const l=e.querySelector('.ln'),a=e.querySelector('.ar'),c=e.querySelector('.cl');if(l)l.style.cssText='';if(a)a.style.cssText='';if(c)c.remove()},
+step:(e,k)=>{e.classList.remove('pre');e.classList.add('run');const l=e.querySelector('.ln'),a=e.querySelector('.ar');if(!l||!a)return;const q=k<.5?2*k*k:1-(-2*k+2)**2/2,p=l.getPointAtLength(l.getTotalLength()*q),W=e.viewBox.baseVal.width||1,b=l.getBBox();l.style.strokeDasharray='1';l.style.strokeDashoffset=1-q;a.style.clipPath=`inset(-9px ${Math.max(0,b.x+b.width-p.x)}px -9px -9px)`;
+let c=e.querySelector('.cl');if(!c){c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('class','cl');c.setAttribute('r','10');c.setAttribute('fill','#d97706');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','3');e.append(c)}c.setAttribute('cx',p.x);c.setAttribute('cy',p.y)},ms:2800}];
+const play=a=>{const id=a.id=(a.id||0)+1,wait=()=>{if(a.id!==id)return;const w=a.el.closest('.rv');if(w&&!w.classList.contains('rvd')){setTimeout(wait,80);return}setTimeout(()=>{if(a.id!==id)return;const t0=performance.now();(function f(t){if(a.id!==id)return;const k=Math.min(1,Math.max(0,(t-t0)/a.ms));a.step(a.el,k);if(k<1)requestAnimationFrame(f);else setTimeout(()=>{if(a.id===id)a.end(a.el)},120)})(t0)},w?450:150)};wait()};
+const seen=new IntersectionObserver(L=>L.forEach(e=>{const a=AN.find(x=>x.el===e.target);if(e.isIntersecting&&a.armed){a.armed=false;seen.unobserve(a.el);if(CALM)a.end(a.el);else play(a)}}),{threshold:.45});
+const cue=root=>AN.forEach(a=>{if(!root.contains(a.el))return;a.id=(a.id||0)+1;seen.unobserve(a.el);if(CALM){a.end(a.el);return}a.pre(a.el);a.armed=true;seen.observe(a.el)});
+const uncue=()=>AN.forEach(a=>{a.id=(a.id||0)+1;a.armed=false;seen.unobserve(a.el);a.end(a.el)});
+
 /* ---------- 分頁瀏覽 ----------
 段內完全用瀏覽器原本的捲動；捲到底後，再滑一次才切到下一部分（往上同理）。手機維持整頁連續捲動 */
 const PG=[...document.querySelectorAll('main>section')],NAME={cv:'履歷摘要',nhi:'公司勞健保作業小幫手',cost:'雇主總成本儀表板',sop:'經驗柑仔店',case:'業務案件管理系統',eat:'外食，健康吃',method:'AI 協作方式'};let page=0;
 const PAGED=matchMedia('(hover:hover) and (pointer:fine)').matches;
-const bottom=()=>scrollY+innerHeight>=HT.scrollHeight-3,go=(i,end)=>{if(i<0||i>=PG.length)return;page=i;PG.forEach((s,k)=>s.classList.toggle('cur',k===i));HT.classList.toggle('lastp',i===PG.length-1);const s=PG[i];s.classList.remove('pg');void s.offsetWidth;s.classList.add('pg');scrollTo({top:end?HT.scrollHeight:0,behavior:'instant'});dispatchEvent(new Event('scroll'))};
+const bottom=()=>scrollY+innerHeight>=HT.scrollHeight-3,go=(i,end)=>{if(i<0||i>=PG.length)return;page=i;PG.forEach((s,k)=>s.classList.toggle('cur',k===i));HT.classList.toggle('lastp',i===PG.length-1);const s=PG[i];s.classList.remove('pg');void s.offsetWidth;s.classList.add('pg');cue(s);scrollTo({top:end?HT.scrollHeight:0,behavior:'instant'});dispatchEvent(new Event('scroll'))};
 if(PAGED){HT.classList.add('paged');
 PG.slice(0,-1).forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='nx';b.innerHTML=`下一部分：${NAME[PG[i+1].id]}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>`;b.onclick=()=>go(i+1);(s.id==='hero'?s.querySelector('.h2c>div'):s.querySelector('.in')).append(b)});
 const at=h=>{const e=h&&h.length>1&&document.getElementById(h.slice(1));if(!e)return false;if(e.id==='contact')go(PG.length-1,true);else{const i=e.id==='top'?0:PG.indexOf(e);if(i<0)return false;go(i)}return true};
@@ -417,8 +427,7 @@ let line=[],busy=false;const show=x=>{x.classList.add('rvd');setTimeout(()=>x.cl
 const next=()=>{while(line.length){const x=line.shift(),b=x.getBoundingClientRect();if(b.bottom<60||b.top>innerHeight){x.classList.remove('rv');continue}show(x);busy=true;setTimeout(next,220);return}busy=false};
 const io=new IntersectionObserver(L=>{const xs=L.filter(e=>e.isIntersecting).sort((a,b)=>{const d=a.boundingClientRect.top-b.boundingClientRect.top;return Math.abs(d)>12?d:a.boundingClientRect.left-b.boundingClientRect.left}).map(e=>e.target);xs.forEach(x=>io.unobserve(x));line.push(...xs);if(!busy)next()},{rootMargin:'0px 0px -10% 0px'});
 arm=()=>document.querySelectorAll('main>.pad>.in>:is(.hd,.lead,.tags,.cvh,h2,.win),.loop>li,.tile,main>.pad .cards>:not(.two),main>.pad .cards>.two>*').forEach(x=>{if(PAGED?!x.closest('.cur'):x.getBoundingClientRect().top>innerHeight*.9){x.classList.add('rv');io.observe(x)}});arm();
-const once=(el,f)=>{const o=new IntersectionObserver(([e])=>{if(e.isIntersecting){o.disconnect();f(el)}},{threshold:.35});o.observe(el)};
-once($('step'),v=>{v.classList.add('lnd');setTimeout(()=>v.classList.remove('lnd'),2100)});
+
 // 首頁光暈和星光跟著游標
 const h=$('hero'),lay=[...h.querySelectorAll(':scope>i,:scope>u')];h.addEventListener('pointermove',e=>{if(CALM||e.pointerType!=='mouse')return;const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;lay.forEach((l,i)=>{const d=l.tagName==='U'?-(6+i*2):20+i*5;l.style.translate=`${(x*d).toFixed(1)}px ${(y*d).toFixed(1)}px`})});lay.forEach(l=>l.style.transition='translate .5s cubic-bezier(.2,.8,.2,1)')}
 if(!CALM)motionInit();
@@ -439,10 +448,9 @@ bd.onpointerdown=e=>{drag=[e.clientX-bx,e.clientY-by];moved=0;if(e.pointerType==
 bd.onpointermove=e=>{const b=bd.getBoundingClientRect();hx=110-(e.clientX-b.left)/b.width*110;if(!drag){return}const m=$('rope').clientWidth/2-110,nx=Math.max(-m,Math.min(m,e.clientX-drag[0])),ny=Math.max(20,Math.min(210,e.clientY-drag[1]));vx=nx-bx;vy=ny-by;moved+=Math.abs(vx)+Math.abs(vy);bx=nx;by=ny;if(!on)paint()};
 bd.onpointerup=bd.onpointercancel=bd.onlostpointercapture=()=>{drag=null;if(!on){bx=0;by=REST;paint()}};bd.onclick=()=>{if(moved<8){bd.setAttribute('aria-pressed',bd.getAttribute('aria-pressed')!=='true');burst(bd,['#ffffff','#fff1dc','#f7b5cd','#cbbcf5'],14,'star')}moved=0};
 paint();new ResizeObserver(()=>paint()).observe($('rope'));let watch=false;const swing=()=>{on=true;requestAnimationFrame(tick);if(watch)return;watch=true;new IntersectionObserver(([e])=>{const was=on;on=!CALM&&e.isIntersecting;if(on&&!was)requestAnimationFrame(tick)}).observe($('hero'))};if(RM)on=false;else swing();
-/* 捲到才播放一次的小動畫 */
-const count=()=>{const io=new IntersectionObserver(L=>L.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);e.target.classList.add('go-anim');for(const n of e.target.querySelectorAll('[data-n]')){const N=+n.dataset.n,t0=performance.now();(function c(t){const k=Math.min(1,Math.max(0,(t-t0)/900));n.textContent=Math.round(N*(1-(1-k)**3));if(k<1)requestAnimationFrame(c)})(t0)}}),{threshold:.35});document.querySelectorAll('.anim').forEach(e=>io.observe(e))};let counted=!RM;if(!RM)count();
+if(!CALM&&!PAGED)cue(document.body);
 // 裝置關閉了動態效果時，提供手動播放
-if(REDUCE){const m=$('mot');m.hidden=false;const lab=()=>m.textContent=CALM?'播放動態效果':'停止動態效果';lab();m.onclick=()=>{const go=CALM;try{sessionStorage.mo=go?'1':'0'}catch(e){}if(!go){CALM=true;HT.classList.remove('mo');on=false;bx=0;by=REST;vx=vy=0;paint();document.querySelectorAll('.rv').forEach(x=>x.classList.remove('rv','rvd'));document.querySelectorAll('#hero>i,#hero>u').forEach(x=>x.style.translate='');lab();return}CALM=false;HT.classList.add('mo');bx=-30;by=REST-36;vx=0;vy=0;motionInit();swing();if(!counted){counted=true;count()}lab()}}}
+if(REDUCE){const m=$('mot');m.hidden=false;const lab=()=>m.textContent=CALM?'播放動態效果':'停止動態效果';lab();m.onclick=()=>{const go=CALM;try{sessionStorage.mo=go?'1':'0'}catch(e){}if(!go){CALM=true;HT.classList.remove('mo');on=false;bx=0;by=REST;vx=vy=0;paint();uncue();document.querySelectorAll('.rv').forEach(x=>x.classList.remove('rv','rvd'));document.querySelectorAll('#hero>i,#hero>u').forEach(x=>x.style.translate='');lab();return}CALM=false;HT.classList.add('mo');bx=-30;by=REST-36;vx=0;vy=0;motionInit();swing();if(PAGED)cue(PG[page]);else cue(document.body);lab()}}}
 
 /* ---------- 截圖放大 ---------- */
 for(const i of document.querySelectorAll('figure img')){const b=document.createElement('button');b.type='button';b.className='zoom';b.setAttribute('aria-label','放大截圖');i.replaceWith(b);b.append(i);
